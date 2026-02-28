@@ -129,12 +129,19 @@ class OrderManager:
             fill_price = trade.orderStatus.avgFillPrice
             if fill_price == 0 and trade.fills:
                 fill_price = trade.fills[-1].execution.price
-            
+
+            filled_qty = int(trade.orderStatus.filled)
+            requested_qty = int(trade.order.totalQuantity)
+            if filled_qty < requested_qty:
+                self.logger.warning(
+                    f"[OM] Partial fill: requested {requested_qty}, got {filled_qty} "
+                    f"— position size will be {filled_qty}. Adjust exit qty accordingly.")
+
             return OrderResult(
                 success=True,
                 order_id=trade.order.orderId,
                 fill_price=fill_price,
-                filled_quantity=int(trade.orderStatus.filled),
+                filled_quantity=filled_qty,
                 status='Filled'
             )
         
