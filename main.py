@@ -140,9 +140,9 @@ def run_bot():
     
     # News filtering and TWS keep-alive
     news_manager = NewsManager(logger)
-    # Keep-alive every 20 minutes with MOUSE movements (prevents TWS auto-lock)
+    # Keep-alive every 5 minutes with MOUSE movements (prevents TWS auto-lock)
     # Requires: pip install pyautogui
-    tws_keepalive = TWSKeepAlive(conn.ib, logger, interval_seconds=1200, use_mouse=True)
+    tws_keepalive = TWSKeepAlive(conn.ib, logger, interval_seconds=300, use_mouse=True)
     
     # Telegram notifications (optional - needs .env file with token/chat_id)
     telegram_token = os.getenv("TELEGRAM_BOT_TOKEN", "")
