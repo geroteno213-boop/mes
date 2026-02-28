@@ -126,7 +126,7 @@ def run_bot():
     # Fast: 0.05s loop, tick price, 5s orders, 1min signals
     # Brain: 5 core checks only (quality over quantity)
     FAST_MODE = True  # Speed priority
-    brain = Brain(logger, starting_balance=account_value, fast_mode=FAST_MODE)
+    brain = Brain(logger, starting_balance=account_value, fast_mode=FAST_MODE, symbol=ACTIVE_SYMBOL)
 
     data_manager = DataManager(conn.ib, ACTIVE_SYMBOL, logger, contract=contract)
     entry_logic = EntryLogic(logger, fast_mode=FAST_MODE)
@@ -484,11 +484,18 @@ def run_bot():
                         else (entry_price - current_price)
                     ) if current_price else 0
 
-                    if orphan_bars_observed < ORPHAN_OBSERVATION_BARS:
+                    orphan_elapsed = (
+                        (_dt.now() - orphan_start_time).total_seconds()
+                        if orphan_start_time else 0
+                    )
+                    orphan_timed_out = orphan_elapsed > 1800  # 30-min hard cap
+
+                    if orphan_bars_observed < ORPHAN_OBSERVATION_BARS and not orphan_timed_out:
                         # Still observing — log status, skip exit logic
                         bars_ok = len(bars_1min) >= 10 and len(bars_5min) >= 10
                         logger.info(
-                            f"🔍 Orphan obs [{orphan_bars_observed}/{ORPHAN_OBSERVATION_BARS}] | "
+                            f"🔍 Orphan obs [{orphan_bars_observed}/{ORPHAN_OBSERVATION_BARS}]"
+                            f" ({orphan_elapsed:.0f}s) | "
                             f"{current_position} @ {entry_price:.1f} | Now: {current_price:.2f} | "
                             f"Unrealized: {unrealized_pts:+.1f} pts | "
                             f"State: {state_name} | Bars OK: {bars_ok}"
@@ -496,6 +503,10 @@ def run_bot():
                         continue  # Skip exit check — still observing
 
                     # ── Observation complete: assess and decide ───────────────────
+                    if orphan_timed_out:
+                        logger.warning(
+                            f"[ORPHAN] Observation timed out after {orphan_elapsed:.0f}s "
+                            f"({orphan_bars_observed} bars) — forcing assessment now")
                     orphan_mode = False
                     bars_ok = len(bars_1min) >= 10 and len(bars_5min) >= 10
 

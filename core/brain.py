@@ -54,7 +54,7 @@ class Brain:
     protected, and adaptive trading decisions.
     """
     
-    def __init__(self, logger: logging.Logger, starting_balance: float = 10000.0, fast_mode: bool = False):
+    def __init__(self, logger: logging.Logger, starting_balance: float = 10000.0, fast_mode: bool = False, symbol: str = 'MNQ'):
         self.logger = logger
         self.starting_balance = starting_balance
         self.fast_mode = fast_mode
@@ -71,7 +71,7 @@ class Brain:
         # Protection systems
         self.trading_filters = TradingFilters(logger)
         self.protection = ProtectionManager(logger, starting_balance)
-        self.risk_budget = RiskBudget(starting_balance, logger=logger)
+        self.risk_budget = RiskBudget(starting_balance, logger=logger, symbol=symbol)
         
         # Memory and logging
         self.memory = Memory(logger=logger)
